@@ -1,6 +1,6 @@
 <!-- The banner and screenshots load from cdn.oleafly.com, icons live in .github/readme/icons. -->
 
-<img src="https://cdn.oleafly.com/images/org/0.5.0/server-banner.webp" alt="Oleafly Server: write together, on a server your group runs. The admin console's overview, with shared projects in windows behind it" width="100%" />
+<img src="https://cdn.oleafly.com/images/org/0.5.0/server-hero.webp" alt="Oleafly Server: write together, on a server your group runs. The Admin Console overview, with a shared paper and the Share project dialog in front" width="100%" />
 
 <div align="center">
 
