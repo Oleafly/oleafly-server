@@ -1,0 +1,6 @@
+<?xml version="1.0"?>
+<CommunityApplications>
+  <Profile>I'm Prajwal, and I build Oleafly, a desktop app for writing research in LaTeX, Typst and Markdown. Oleafly Server is the part a research group runs to write together, and this is its Unraid template, for anyone who'd rather run it next to their other containers.</Profile>
+  <Icon>https://raw.githubusercontent.com/Oleafly/oleafly-server/main/unraid/icon.png</Icon>
+  <WebPage>https://oleafly.com</WebPage>
+</CommunityApplications>

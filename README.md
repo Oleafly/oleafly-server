@@ -134,12 +134,22 @@ If your institution doesn't allow piping a script into a shell, download `instal
 | --- | --- |
 | Docker Compose by hand | Download `docker-compose.yml`, `Caddyfile`, `litestream.yml`, `env.example` and `SHA256SUMS` from the [latest release](https://github.com/Oleafly/oleafly-server/releases/latest) and check them. Rename `env.example` to `.env`, fill it in, then run `docker compose up -d`. |
 | Coolify | You already run a Coolify server. |
+| Unraid | You already run an Unraid server. The steps are [below](#unraid). |
 | Render or Railway | You'd rather pay a hosting service than look after a machine. |
 | Linux without Docker | A university machine where you can't use Docker. Each server release on the [Oleafly releases page](https://github.com/Oleafly/Oleafly/releases) includes a single Linux program for x86-64 and ARM. |
 
-The [server guide](https://oleafly.com/docs/collaboration/server/) walks through each one.
+The [server guide](https://oleafly.com/docs/collaboration/server/) walks through the others.
 
 Just want a look first? Open **Settings → Collaboration** in Oleafly and choose **Try it on this computer** before you add a server. It gives you a Docker command for a test server that only you can reach.
+
+### Unraid
+
+1. Set up HTTPS for a domain such as `collab.example.org` first, with a reverse proxy such as Nginx Proxy Manager or SWAG, or with a [Cloudflare Tunnel](https://oleafly.com/docs/collaboration/server/#without-a-public-address). Point it at port 8080 on your Unraid server.
+2. Register a [sign-in provider](https://oleafly.com/docs/collaboration/server-access/#sign-in-providers), either a GitHub OAuth app or an OpenID Connect client. Its callback address is `https://collab.example.org/auth/callback/github` for GitHub and `https://collab.example.org/auth/callback/university` for OpenID Connect.
+3. In the **Apps** tab, search for Oleafly Server and install it. Fill in **Public address** and the GitHub or OpenID Connect fields. The other settings are under **Show more settings**.
+4. Once it runs, click its icon on the **Docker** tab, open **Logs** and find the newest line that starts with `Setup code:`. In Oleafly, open **Settings → Collaboration**, select **Add server** and enter the code to become the admin.
+
+The template runs the server as Unraid's `nobody` user, so its data folder, `/mnt/user/appdata/oleafly-server`, belongs to the same user as the rest of your appdata. The **Docker** tab shows when a new release is out. Unraid doesn't make a backup before it updates the way the installer does, so back up that folder first.
 
 ## Update
 

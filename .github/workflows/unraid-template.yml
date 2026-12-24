@@ -1,0 +1,96 @@
+name: Unraid template
+
+on:
+  pull_request:
+    paths:
+      - "unraid/**"
+      - ".github/workflows/unraid-template.yml"
+      - "tests/unraid-template-test.sh"
+      - "tests/stubs/gh"
+  push:
+    branches:
+      - main
+    paths:
+      - "unraid/**"
+      - ".github/workflows/unraid-template.yml"
+  # After the daily release sync, so a release that adds or renames a setting
+  # turns this red until the template has it.
+  schedule:
+    - cron: "53 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check the template against the latest release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare the template with the settings in env.example
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          template=unraid/oleafly-server.xml
+          compose_only='OLEAFLY_DOMAIN OLEAFLY_IPV6'
+          template_only='OLEAFLY_PUBLIC_URL OLEAFLY_BEHIND_PROXY'
+          work="$(mktemp -d)"
+          summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
+
+          tag="$(gh release view --repo "$REPO" --json tagName --jq .tagName)"
+          gh release download "$tag" --repo "$REPO" --dir "$work" --pattern env.example
+
+          if ! python3 -I - "$template" >"$work/targets" 2>"$work/xml-errors" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+
+          attributes = ["Name", "Target", "Default", "Mode", "Description", "Type", "Display", "Required", "Mask"]
+          root = ET.parse(sys.argv[1]).getroot()
+          if root.tag != "Container" or root.get("version") != "2":
+              sys.exit('the root element must be <Container version="2">')
+          problems = []
+          for config in root.iter("Config"):
+              missing = [name for name in attributes if config.get(name) is None]
+              if missing:
+                  problems.append(f"'{config.get('Name')}' has no {', '.join(missing)}")
+              elif config.get("Type") == "Variable":
+                  print(config.get("Target"))
+          if problems:
+              sys.exit("Config entries need all nine attributes: " + "; ".join(problems))
+          PY
+          then
+            echo "::error file=${template}::${template} can't be read: $(tail -n 1 "$work/xml-errors")"
+            exit 1
+          fi
+
+          sed -nE 's/^(OLEAFLY_[A-Z0-9_]+)=.*/\1/p' "$work/env.example" | sort -u >"$work/released"
+          for name in $compose_only; do
+            sed -i "/^${name}\$/d" "$work/released"
+          done
+          grep '^OLEAFLY_' "$work/targets" | sort -u >"$work/variables" || true
+          for name in $template_only; do
+            sed -i "/^${name}\$/d" "$work/variables"
+          done
+
+          missing="$(comm -23 "$work/released" "$work/variables")"
+          unknown="$(comm -13 "$work/released" "$work/variables")"
+          for name in $missing; do
+            echo "::error file=${template}::${tag} has ${name} in env.example, but the template has no Config for it."
+          done
+          for name in $unknown; do
+            echo "::error file=${template}::The template sets ${name}, which ${tag} doesn't have in env.example. The server doesn't read it."
+          done
+          if [ -n "$missing$unknown" ]; then
+            exit 1
+          fi
+          echo "The template has every setting in env.example from ${tag}."
+          echo "The template has every setting in env.example from ${tag}." >> "$summary"
