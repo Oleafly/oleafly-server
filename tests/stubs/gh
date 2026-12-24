@@ -12,6 +12,9 @@ case "$1 $2" in
 			jq -r "$2" "$FIX/target.json"
 		fi
 		;;
+	"release view")
+		cat "$FIX/latest"
+		;;
 	"release download")
 		tag=$3
 		shift 3
